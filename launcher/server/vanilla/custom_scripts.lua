@@ -5,7 +5,7 @@ local allowed = {}
 for _, name in ipairs({
     "help", "who", "list", "f", "suicide", "time", "uptime", "nick", "login", "appearance",
     "speech", "s", "speechhelp", "mark", "recall", "marks", "unmark",
-    "surf", "vehicle", "recordstore", "kick", "placeat", "delete", "resetcell",
+    "surf", "surfsettings", "vehicle", "recordstore", "kick", "placeat", "delete", "resetcell",
     "resetallcells", "mpwhere", "tomp", "toref", "tpto", "tp", "bringmp",
     "bringref", "spawnat", "settime",
 }) do

@@ -31,6 +31,7 @@ return {
         OnPlayerDisconnect = core.eventHandlers.OnPlayerDisconnect,
         OnPlayerSendMessage = core.eventHandlers.OnPlayerSendMessage,
         SurfTimerTrigger = core.eventHandlers.SurfTimerTrigger,
+        SurfMenu_Travel = core.eventHandlers.SurfMenu_Travel,
         Activate = core.eventHandlers.Activate,
         OnDoorState = core.eventHandlers.OnDoorState,
     },

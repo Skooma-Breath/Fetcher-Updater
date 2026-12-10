@@ -7,14 +7,19 @@ local function check(value, message)
     assert(value, message)
 end
 local messages, broadcasts, relayed, placed, runtime, physics, sent = {}, {}, {}, {}, {}, {}, {}
+local travels = {}
 local uptime = 65
-local player = {guid=1, name='Operator', cell='ToddTest', position={x=10,y=20,z=30,rz=0}}
+local player = {guid=1, name='Operator', cell='ToddTest', position={x=10,y=20,z=30,rz=0},
+    characterId=42, charGenComplete=true, health=100}
 function player:sendMessage(message) messages[#messages+1] = message end
 function player:setNickname(name) self.nickname = name end
 function player:getNickname() return self.nickname or '' end
 local players = {[1]=player}
-package.loaded.config = {ADMIN_PASSWORD='test-only-password', ANNOUNCE_JOIN_LEAVE=false}
+local gizaStart = {x=-22510, y=-75354, z=66205, rz=1.570796}
+package.loaded.config = {ADMIN_PASSWORD='test-only-password', ANNOUNCE_JOIN_LEAVE=false,
+    DEFAULT_PLAYER_MARKS={{name='surf_giza', cell='surf_giza', position=gizaStart}}}
 package.loaded['openmw.types'] = {}
+package.loaded['openmw.interfaces'] = {}
 package.loaded.intent_policy = {
     registerIntent=function() end,
     evaluate=function() return {accepted=true} end,
@@ -39,6 +44,9 @@ package.loaded.mp = {
     broadcast=function(text) broadcasts[#broadcasts+1]=text end,
     relayChat=function(guid,text) relayed[#relayed+1]={guid,text} end,
     send=function(guid,event,data) sent[#sent+1]={guid=guid,event=event,data=data} end,
+    teleportPlayer=function(guid,cell,position)
+        travels[#travels+1]={guid=guid,cell=cell,position=position}; return true
+    end,
     log=function() end,
     setCellPhysics=function(cell, settings) physics[cell]=settings end,
     setGlobalPhysics=function() return true end,
@@ -67,12 +75,21 @@ check(output():find('/f',1,true) and output():find('/marks',1,true), 'help inclu
 check(output():find('/appearance',1,true), 'help includes appearance editor command')
 chat('/appearance')
 check(#sent==1 and sent[1].guid==1 and sent[1].event=='AppearanceEditor_Message' and sent[1].data.op=='toggle', 'appearance command reaches only its authenticated client')
+chat('/surf'); local menu = sent[#sent]
+check(menu.guid == player.guid and menu.event == 'SurfMenu_Message' and menu.data.maps[1].id == 'giza',
+    'surf picker offers configured courses')
+adapter.eventHandlers.SurfMenu_Travel({pid=player.guid, map='giza'})
+check(#travels == 1 and travels[1].guid == player.guid and travels[1].cell == 'surf_giza'
+    and travels[1].position == gizaStart, 'Vanilla forwards the selected course to the configured start')
+chat('/surfsettings help')
+check(output():find('Permission denied',1,true), 'surf settings require admin')
 check(not output():find('/placeat',1,true), 'non-admin help hides admin commands')
 check(not output():find('/bc',1,true) and not output():find('/spawner',1,true), 'help excludes unsupported modules')
 chat('/placeat "daedric mace" 2 64 0')
 check(#placed == 0 and output():find('Permission denied',1,true), 'placement requires admin')
 chat('/login wrong'); check(runtime['1'] == nil and #placed == 0, 'incorrect password rejected')
 chat('/login test-only-password'); check(runtime['1'] == true, 'configured admin login succeeds')
+chat('/surfsettings help'); check(output():find('/surfsettings cell',1,true), 'admin can use surf settings')
 chat('/help'); check(output():find('/placeat',1,true) and not output():find('/spawner',1,true), 'admin help is profile-filtered')
 chat('/placeat "daedric mace" 2 64 0')
 check(#placed == 1 and placed[1].ref == 'daedric mace' and placed[1].count == 2, 'quoted placement preserves ref/count')
